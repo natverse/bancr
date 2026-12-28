@@ -65,3 +65,29 @@ test_that("banc_meta has ids for the release version", {
   expect_named(banc_meta(),
                c("id", "class", "type", "side", "subclass", "subsubclass"))
 })
+
+test_that("the cave source reads live annotations", {
+  local_fake_banc()
+  sources <- NULL
+  id64 <- bit64::as.integer64
+  local_mocked_bindings(
+    banc_cell_info = function(source = "gcs", ...) {
+      sources <<- c(sources, source)
+      dplyr::tibble(
+        pt_root_id = id64(rep(a, 4)), pt_supervoxel_id = id64("76000000000000001"),
+        valid = "t", tag = c("central brain", "typeX", "left", "local"),
+        tag2 = c("primary class", "neuron identity", "soma side",
+                 "anterior-posterior projection pattern"))
+    },
+    banc_codex_annotations = function(source = "gcs", ...) {
+      sources <<- c(sources, source)
+      dplyr::tibble(
+        pt_root_id = id64(b_new), pt_supervoxel_id = id64("76000000000000002"),
+        super_class = "sensory", cell_type = "typeB", side = "right",
+        cell_class = "k", cell_sub_class = "s")
+    }, .package = "bancr")
+  suppressMessages(banc_meta_create_cache(source = "cave"))
+  expect_identical(sources, c("cave", "cave"))
+  expect_identical(banc_meta()$id, c(b_new, a))
+  expect_identical(banc_meta()$type, c("typeB", "typeX"))
+})

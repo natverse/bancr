@@ -5,6 +5,9 @@
 * `banc_meta()` now returns the version 888 root ids. It used the `root_id`
   column of the release file, which has later edits, so about 10% of typed
   neurons had ids that do not exist at version 888.
+* `banc_meta_create_cache(source = "cave")` works again; it failed with
+  "numbers of columns of arguments do not match". It also now reads live
+  annotations from CAVE as documented, rather than the public release files.
 * bancr now depends on [seatabler](https://github.com/flyconnectome/seatabler),
   the generic SeaTable client, and the BANC server configuration lives in one
   place: `banc_seatable_connection()`. The `banctable_*` names and signatures

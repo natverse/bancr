@@ -124,7 +124,7 @@ banc_meta <- local({
 
   .read_cave <- function() {
     message("Fetching banc_cell_info()")
-    bci <- banc_cell_info()
+    bci <- banc_cell_info(source = "cave")
     # latest CAVEclient turns this into a logical value
     bci <- if(is.logical(bci$valid))
       bci %>% dplyr::filter(valid)
@@ -158,10 +158,10 @@ banc_meta <- local({
         side = `soma side`,
         subclass = `anterior-posterior projection pattern`
       ) %>%
-      dplyr::mutate(class = gsub(" ","_", class))
+      dplyr::mutate(class = gsub(" ","_", class), id = as.character(id))
 
     message("Fetching banc_codex_annotations()")
-    banc.codex.meta <- banc_codex_annotations() %>%
+    banc.codex.meta <- banc_codex_annotations(source = "cave") %>%
       dplyr::distinct(pt_root_id, .keep_all = TRUE) %>%
       dplyr::select(
         id = pt_root_id,
@@ -170,9 +170,10 @@ banc_meta <- local({
         side = side,
         subclass = cell_class,
         subsubclass = cell_sub_class
-      )
+      ) %>%
+      dplyr::mutate(id = as.character(id))
 
-    rbind(
+    dplyr::bind_rows(
       banc.codex.meta,
       banc.community.meta
     ) %>%
