@@ -1,5 +1,22 @@
 # bancr 0.3.7 (development)
 
+* coconatfly queries now use one BANC version for ids, metadata and
+  connectivity, by default the public release (888). Previously metadata was
+  for version 888 but connectivity was for the newest version on the server, so
+  many partner queries came back empty. You can still use root ids from other
+  versions; they are matched to their equivalents, with a message.
+* New `banc_set_version()` and `banc_get_version()` (and the `bancr.version`
+  option) choose the version used by coconatfly. Use
+  `banc_set_version("latest")` to follow ongoing proofreading. You can also
+  choose a version for one call, e.g. `cf_partners(ids, MoreArgs = list(banc =
+  list(version = 850)))`.
+* `banc_meta()` now returns the version 888 root ids. It used the `root_id`
+  column of the release file, which has later edits, so about 10% of typed
+  neurons had ids that do not exist at version 888. It also gains a `version`
+  argument.
+* `banc_meta_create_cache(source = "cave")` works again; it failed with
+  "numbers of columns of arguments do not match". It also now reads live
+  annotations from CAVE as documented, rather than the public release files.
 * bancr now depends on [seatabler](https://github.com/flyconnectome/seatabler),
   the generic SeaTable client, and the BANC server configuration lives in one
   place: `banc_seatable_connection()`. The `banctable_*` names and signatures

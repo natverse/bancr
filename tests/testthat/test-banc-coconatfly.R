@@ -14,6 +14,10 @@ test_that("coconatfly integration works", {
   expect_s3_class(dna02ds <- cf_partner_summary(
       dna02meta, partners = 'out',threshold = 10),
     'data.frame')
+  expect_gt(nrow(dna02ds), 0)
+  # every neuron has partners when ids and connectivity are for one version
+  dna02 <- cf_partners(dna02meta, partners = 'out', threshold = 10)
+  expect_setequal(dna02$pre_id, as.character(dna02meta$id))
 
   expect_s3_class(
     cf_cosine_plot(cf_ids(banc='/type:DNa.+'), partners = 'o', heatmap = F),
