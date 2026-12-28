@@ -63,7 +63,8 @@ Three sources are supported:
   [`banc_cell_info()`](https://natverse.github.io/bancr/reference/banc_cave_tables.md) +
   [`banc_codex_annotations()`](https://natverse.github.io/bancr/reference/banc_codex_annotations.md).
   Requires authenticated BANC CAVE access. Use this when you need
-  fresher annotations than the latest GCS snapshot.
+  fresher annotations than the latest GCS snapshot. The first coconatfly
+  query will then need a minute or so to map ids to the version in use.
 
 - `"seatable"`: pulls the in-progress draft `banc_meta` SeaTable.
   **Restricted to the BANC production team** (requires a
@@ -73,6 +74,7 @@ Three sources are supported:
 ## See also
 
 Other coconatfly:
+[`banc_set_version()`](https://natverse.github.io/bancr/reference/banc_set_version.md),
 [`register_banc_coconat()`](https://natverse.github.io/bancr/reference/register_banc_coconat.md)
 
 ## Examples

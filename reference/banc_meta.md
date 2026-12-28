@@ -7,7 +7,7 @@ Cache must be created first using
 ## Usage
 
 ``` r
-banc_meta(ids = NULL)
+banc_meta(ids = NULL, version = NULL)
 ```
 
 ## Arguments
@@ -15,6 +15,12 @@ banc_meta(ids = NULL)
 - ids:
 
   Vector of neuron/root IDs to select, or `NULL` for all.
+
+- version:
+
+  Optional materialisation version. When given, ids in the metadata are
+  mapped to that version. The default of `NULL` leaves them as they are
+  in the cache.
 
 ## Value
 
@@ -24,6 +30,9 @@ tibble/data.frame, possibly filtered by ids.
 
 `banc_meta()` never queries databases directly. If `ids` are given,
 filters the meta table by root_id.
+
+With the default `source = "gcs"` cache, ids are those of the public
+release (version 888).
 
 ## See also
 

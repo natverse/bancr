@@ -112,6 +112,9 @@
 - [`banc_set_token()`](https://natverse.github.io/bancr/reference/banc_set_token.md)
   : Set the token to be used to authenticate to banc autosegmentation
   resources
+- [`banc_set_version()`](https://natverse.github.io/bancr/reference/banc_set_version.md)
+  [`banc_get_version()`](https://natverse.github.io/bancr/reference/banc_set_version.md)
+  : Set or get the default BANC version
 - [`banc_shorturl()`](https://natverse.github.io/bancr/reference/banc_shorturl.md)
   : Shorten a BANC Neuroglancer URL
 - [`banc_synapses_enriched()`](https://natverse.github.io/bancr/reference/banc_synapses_enriched.md)
