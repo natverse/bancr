@@ -76,7 +76,8 @@ cf_cosine_plot(cf_ids('/type:LAL0(08|09|10|42)',
 }
 }
 \seealso{
-Other coconatfly: 
-\code{\link{register_banc_coconat}()}
+Other coconatfly:
+\code{\link[=banc_set_version]{banc_set_version()}},
+\code{\link[=register_banc_coconat]{register_banc_coconat()}}
 }
 \concept{coconatfly}

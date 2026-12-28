@@ -1,5 +1,7 @@
 # bancr 0.3.7 (development)
 
+* New `banc_set_version()` and `banc_get_version()` (and the `bancr.version`
+  option) set the default BANC version, the public release (888) unless changed.
 * bancr now depends on [seatabler](https://github.com/flyconnectome/seatabler),
   the generic SeaTable client, and the BANC server configuration lives in one
   place: `banc_seatable_connection()`. The `banctable_*` names and signatures

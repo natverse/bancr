@@ -44,7 +44,8 @@ cf_cosine_plot(cf_ids('/type:LAL0(08|09|10|42)', datasets = c("banc", "hemibrain
 }
 }
 \seealso{
-Other coconatfly: 
-\code{\link{banc_meta_create_cache}()}
+Other coconatfly:
+\code{\link[=banc_meta_create_cache]{banc_meta_create_cache()}},
+\code{\link[=banc_set_version]{banc_set_version()}}
 }
 \concept{coconatfly}

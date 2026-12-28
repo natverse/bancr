@@ -1379,7 +1379,5 @@ banc_codex_annotations <- function (rootids = NULL, live = TRUE,
 #' @rdname banc_cave_tables
 #' @export
 banc_version <- function() {
-  bcc=banc_cave_client()
-  ver=bcc$materialize$version
-  ver
+  banc_get_version("latest")
 }
