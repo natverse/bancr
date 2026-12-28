@@ -49,7 +49,8 @@ require BANC CAVE or SeaTable credentials.
 \item \code{"cave"}: builds the cache live from
 \code{\link[=banc_cell_info]{banc_cell_info()}} + \code{\link[=banc_codex_annotations]{banc_codex_annotations()}}. Requires
 authenticated BANC CAVE access. Use this when you need fresher
-annotations than the latest GCS snapshot.
+annotations than the latest GCS snapshot. The first coconatfly query
+will then need a minute or so to map ids to the version in use.
 \item \code{"seatable"}: pulls the in-progress draft \code{banc_meta} SeaTable.
 \strong{Restricted to the BANC production team} (requires a
 \code{BANCTABLE_TOKEN}); the rest of the \verb{banctable_*} family is in the

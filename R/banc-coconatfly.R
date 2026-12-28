@@ -21,7 +21,8 @@
 #'   \item `"cave"`: builds the cache live from
 #'     [banc_cell_info()] + [banc_codex_annotations()]. Requires
 #'     authenticated BANC CAVE access. Use this when you need fresher
-#'     annotations than the latest GCS snapshot.
+#'     annotations than the latest GCS snapshot. The first coconatfly query
+#'     will then need a minute or so to map ids to the version in use.
 #'   \item `"seatable"`: pulls the in-progress draft `banc_meta` SeaTable.
 #'     **Restricted to the BANC production team** (requires a
 #'     `BANCTABLE_TOKEN`); the rest of the `banctable_*` family is in the
@@ -76,6 +77,9 @@ banc_meta_create_cache <- NULL # Placeholder, assigned below
 #' (version 888).
 #'
 #' @param ids Vector of neuron/root IDs to select, or `NULL` for all.
+#' @param version Optional materialisation version. When given, ids in the
+#'   metadata are mapped to that version. The default of `NULL` leaves them as
+#'   they are in the cache.
 #' @return tibble/data.frame, possibly filtered by ids.
 #' @export
 #' @seealso [banc_meta_create_cache()]
@@ -90,6 +94,10 @@ banc_meta <- NULL # Placeholder, assigned below
 # hidden
 banc_meta <- local({
   .banc_meta_cache <- NULL
+  # the version of the ids in the cache (NULL if unknown) and copies of the
+  # cache with ids mapped to other versions, named by version
+  .cache_version <- NULL
+  .mapped <- list()
 
   .read_gcs <- function(overwrite = FALSE) {
     # nb the root_id column includes edits made after the release version
@@ -98,6 +106,8 @@ banc_meta <- local({
                           overwrite = overwrite) %>%
       dplyr::transmute(
         id = as.character(.data[[root_col]]),
+        supervoxel_id = as.character(.data$supervoxel_id),
+        size = .data$l2_nodes,
         class = .data$super_class,
         type = .data$cell_type,
         side = .data$side,
@@ -109,11 +119,12 @@ banc_meta <- local({
 
   .read_seatable <- function() {
     banc.meta <- banctable_query(
-      "SELECT root_id, super_class, side, cell_type, cell_class, cell_sub_class from banc_meta"
+      "SELECT root_id, supervoxel_id, super_class, side, cell_type, cell_class, cell_sub_class from banc_meta"
     )
     banc.meta %>%
       dplyr::transmute(
         id = as.character(.data$root_id),
+        supervoxel_id = as.character(.data$supervoxel_id),
         class = .data$super_class,
         type = .data$cell_type,
         side = .data$side,
@@ -158,20 +169,27 @@ banc_meta <- local({
         side = `soma side`,
         subclass = `anterior-posterior projection pattern`
       ) %>%
-      dplyr::mutate(class = gsub(" ","_", class), id = as.character(id))
+      dplyr::mutate(
+        class = gsub(" ","_", class),
+        id = as.character(id),
+        supervoxel_id = as.character(bci$pt_supervoxel_id)[
+          match(id, as.character(bci$pt_root_id))]
+      )
 
     message("Fetching banc_codex_annotations()")
     banc.codex.meta <- banc_codex_annotations(source = "cave") %>%
       dplyr::distinct(pt_root_id, .keep_all = TRUE) %>%
       dplyr::select(
         id = pt_root_id,
+        supervoxel_id = pt_supervoxel_id,
         class = super_class,
         type = cell_type,
         side = side,
         subclass = cell_class,
         subsubclass = cell_sub_class
       ) %>%
-      dplyr::mutate(id = as.character(id))
+      dplyr::mutate(id = as.character(id),
+                    supervoxel_id = as.character(supervoxel_id))
 
     dplyr::bind_rows(
       banc.codex.meta,
@@ -190,6 +208,20 @@ banc_meta <- local({
                 ". Must be one of 'gcs', 'cave', 'seatable'."))
   }
 
+  # the cache with ids mapped to a materialisation version (NULL => as is)
+  .at_version <- function(version = NULL) {
+    if (is.null(version) || identical(version, .cache_version))
+      return(.banc_meta_cache)
+    key <- as.character(version)
+    if (is.null(.mapped[[key]]))
+      .mapped[[key]] <<- banc_map_meta(.banc_meta_cache, version)
+    .mapped[[key]]
+  }
+
+  # these columns are only needed for mapping ids between versions
+  .public <- function(meta)
+    dplyr::select(meta, -dplyr::any_of(c("supervoxel_id", "size")))
+
   list(
     create_cache = function(source = c("gcs", "cave", "seatable"),
                             overwrite = FALSE,
@@ -204,14 +236,17 @@ banc_meta <- local({
       }
       meta <- .refresh_cache(source = source, overwrite = overwrite)
       .banc_meta_cache <<- meta
-      if (return) meta else invisible()
+      .cache_version <<- if (source == "gcs") banc_release_version
+      .mapped <<- list()
+      if (return) .public(meta) else invisible()
     },
-    get_meta = function(ids = NULL) {
+    get_meta = function(ids = NULL, version = NULL) {
       if (is.null(.banc_meta_cache)){
         message("No BANC meta cache loaded. Creating from GCS via banc_meta_create_cache()")
         banc_meta_create_cache()
       }
-      meta <- .banc_meta_cache
+      if (!is.null(version)) version <- banc_get_version(version)
+      meta <- .public(.at_version(version))
       if (!is.null(ids)) {
         ids <- extract_ids(unname(unlist(ids)))
         ids <- tryCatch(banc_ids(ids), error = function(e) NULL)
@@ -219,20 +254,79 @@ banc_meta <- local({
       } else {
         meta
       }
-    }
+    },
+    # metadata for all the versions used so far
+    loaded = function() lapply(c(list(.banc_meta_cache), .mapped), .public)
   )
 })
 
+# Map the ids in a metadata table to a materialisation version. Ids that were
+# not current at that version are looked up from their supervoxel; rows without
+# a usable supervoxel are dropped. When several rows have the same root at that
+# version, we keep the largest one with a type (or the first if there is no
+# size column, as for the cave and seatable sources).
+banc_map_meta <- function(meta, version) {
+  stale <- !(banc_islatest(meta$id, timestamp = banc_version_timestamp(version)) %in% TRUE)
+  if (any(stale)) {
+    message("Mapping ", sum(stale), " BANC metadata ids to version ", version)
+    meta$id[stale] <- banc_svid2rootid(meta$supervoxel_id[stale], version)
+  }
+  meta %>%
+    dplyr::filter(!is.na(.data$id) & .data$id != "0") %>%
+    dplyr::mutate(row = dplyr::row_number()) %>%
+    dplyr::arrange(is.na(.data$type) | .data$type == "",
+                   dplyr::desc(dplyr::pick(dplyr::any_of("size")))) %>%
+    dplyr::distinct(.data$id, .keep_all = TRUE) %>%
+    dplyr::arrange(.data$row) %>%
+    dplyr::select(-"row")
+}
+
+banc_version_timestamp <- function(version) {
+  with_banc(fafbseg::flywire_timestamp(version = version))
+}
+
+# root ids at a version for supervoxels, NA if there is no supervoxel
+banc_svid2rootid <- function(svids, version) {
+  res <- rep(NA_character_, length(svids))
+  ok <- !is.na(svids) & !svids %in% c("", "0")
+  if (any(ok))
+    res[ok] <- as.character(banc_rootid(svids[ok], version = version))
+  res
+}
+
 # Exported user-friendly functions
 banc_meta_create_cache <- banc_meta$create_cache
+banc_loaded_meta <- banc_meta$loaded
 banc_meta <- banc_meta$get_meta
 
 # banc_coconat.R
+# These all use the version set by banc_set_version(), except that
+# coconat_banc_partners() can be given another one for a single call
 coconat_banc_meta <- function(ids) {
+  version <- banc_get_version()
   ids <- extract_ids(ids)
   if(is.character(ids) && length(ids)==1 && !fafbseg:::valid_id(ids))
     ids <- coconat_banc_ids(ids)
-  tres=banc_meta(ids)
+  if(length(ids) > 0) {
+    # keep the ids we were given, so that the caller can match them up
+    given <- unique(banc_ids(ids, integer64 = FALSE))
+    meta <- banc_meta(version = version)
+    found <- dplyr::filter(meta, .data$id %in% given)
+    # ids for another version, e.g. partners when a version was given for one
+    # call. We usually have metadata for that already; if not, ask the server
+    for (other in banc_loaded_meta())
+      found <- dplyr::bind_rows(
+        found, dplyr::filter(other, .data$id %in% setdiff(given, found$id)))
+    rest <- setdiff(given, found$id)
+    if (length(rest) > 0) {
+      rows <- match(banc_ids_at_version(rest, version, must_work = FALSE),
+                    meta$id, incomparables = NA)
+      extra <- meta[rows[!is.na(rows)], ]
+      extra$id <- rest[!is.na(rows)]
+      found <- dplyr::bind_rows(found, extra)
+    }
+    tres <- found[match(intersect(given, found$id), found$id), ]
+  } else tres <- banc_meta(ids, version = version)
   tres$side=substr(toupper(tres$side),1,1)
   tres
 }
@@ -240,11 +334,12 @@ coconat_banc_meta <- function(ids) {
 # hidden
 coconat_banc_ids <- function(ids=NULL) {
   if(is.null(ids)) return(NULL)
+  version <- banc_get_version()
   # extract numeric ids if possible
   ids <- extract_ids(ids)
   if(is.character(ids) && length(ids)==1 && !fafbseg:::valid_id(ids)) {
     # query
-    metadf=banc_meta()
+    metadf=banc_meta(version = version)
     if(isTRUE(ids=='all')) return(banc_ids(metadf$id, integer64 = F))
     if(isTRUE(ids=='neurons')) {
       ids <- metadf %>%
@@ -268,25 +363,71 @@ coconat_banc_ids <- function(ids=NULL) {
       dplyr::filter(grepl(value, .data[[field]])) %>%
       dplyr::pull(.data$id)
   } else if(length(ids)>0) {
-    # check they are valid for current materialisation
-    banc_latestid(ids, version = banc_version())
+    ids <- banc_ids_at_version(ids, version)
   }
   return(banc_ids(ids, integer64 = F))
 }
 
-# minimal version of this function
+#' Bring explicit root ids to a materialisation version
+#'
+#' @details Ids in the metadata for that version are already right, so only the
+#'   others are checked on the server. If the metadata is unavailable then they
+#'   are all checked.
+#' @param must_work Whether ids with no equivalent at that version are an error.
+#'   When `FALSE` they become `NA` and there is no message about replaced ids.
+#' @return A character vector of the same length as `ids`.
+#' @noRd
+banc_ids_at_version <- function(ids, version, must_work = TRUE, max_show = 10L) {
+  ids <- banc_ids(ids, integer64 = FALSE)
+  known <- tryCatch(banc_meta(version = version)$id, error = function(e) NULL)
+  check <- !ids %in% known
+  if (!any(check)) return(ids)
+  new <- ids
+  # flywire_latestid() can give "0", NA or an empty element when it finds nothing
+  new[check] <- vapply(as.list(banc_latestid(ids[check], version = version)),
+                       function(x) if (length(x) == 1) as.character(x) else NA_character_,
+                       character(1))
+  new[new %in% "0" & !ids %in% "0"] <- NA
+  if (!must_work) return(new)
+  changed <- which(new != ids)
+  failed <- ids[is.na(new)]
+  show <- function(x) {
+    if (length(x) > max_show)
+      x <- c(x[seq_len(max_show)], paste("... and", length(x) - max_show, "more"))
+    paste(x, collapse = "\n  ")
+  }
+  if (length(failed))
+    stop("Unable to find these BANC ids at version ", version,
+         " (see banc_set_version()):\n  ", show(failed), call. = FALSE)
+  if (length(changed))
+    message("Replaced ", length(changed), "/", length(ids),
+            " BANC ids to match version ", version,
+            " (see banc_set_version()):\n  ",
+            show(paste(ids[changed], "->", new[changed])))
+  new
+}
+
 coconat_banc_partners <- function(ids,
-                                        partners,
-                                        threshold,
-                                        version=banc_version(),
-                                        ...) {
-  ids=coconat_banc_ids(ids)
-  tres=banc_partner_summary(ids,
-                                   partners = partners,
-                                   threshold = threshold-1L,
-                                   version=version,
-                                   ...)
-  # nb coconatfly can looks after adding metadata
+                                  partners = c("outputs", "inputs"),
+                                  threshold = 1L,
+                                  version = NULL,
+                                  ...) {
+  partners <- match.arg(partners)
+  version <- banc_get_version(version)
+  given <- unique(banc_ids(extract_ids(ids), integer64 = FALSE))
+  ids <- banc_ids_at_version(given, version)
+  tres <- banc_partner_summary(unique(ids),
+                               partners = partners,
+                               threshold = threshold-1L,
+                               version = version,
+                               ...)
+  # nb coconatfly looks after adding metadata; coconat_banc_meta() finds the
+  # right rows even if these ids are for a different version
+  if (!isTRUE(nrow(tres) > 0) || identical(given, ids)) return(tres)
+  # give results for the ids we were given, so that the caller can match them up
+  rows <- split(seq_len(nrow(tres)), as.character(tres$query))[ids]
+  tres <- tres[unlist(rows), ]
+  tres$query <- rep(given, lengths(rows))
   tres
 }
 
@@ -302,6 +443,20 @@ coconat_banc_partners <- function(ids,
 #'   interface to core connectome analysis functions across datasets. This
 #'   includes within and between dataset connectivity comparisons using cosine
 #'   similarity.
+#'
+#'   All coconatfly queries use one version of the BANC, by default the public
+#'   release (version 888), so ids, metadata and connectivity always match. See
+#'   [banc_set_version()] to use a different version.
+#'
+#'   To use another version for one call, pass e.g. `MoreArgs =
+#'   list(banc = list(version = 850))` to `cf_partners()` or
+#'   `cf_partner_summary()`. Connections and partner ids are then for that
+#'   version, but your query neurons keep the ids you supplied. The first call
+#'   for each version takes a minute or so.
+#'
+#'   You can use root ids from another version. `cf_ids()` replaces them with
+#'   their equivalents, with a message. Other functions look up the equivalents
+#'   but give results for the ids you supplied.
 #'
 #' @param showerror Logical: error-out silently or not.
 #' @export

@@ -21,6 +21,19 @@ use with \href{https://natverse.org/coconatfly}{coconatfly},
 interface to core connectome analysis functions across datasets. This
 includes within and between dataset connectivity comparisons using cosine
 similarity.
+
+All coconatfly queries use one version of the BANC, by default the public
+release (version 888), so ids, metadata and connectivity always match. See
+\code{\link[=banc_set_version]{banc_set_version()}} to use a different version.
+
+To use another version for one call, pass e.g. \code{MoreArgs = list(banc = list(version = 850))} to \code{cf_partners()} or
+\code{cf_partner_summary()}. Connections and partner ids are then for that
+version, but your query neurons keep the ids you supplied. The first call
+for each version takes a minute or so.
+
+You can use root ids from another version. \code{cf_ids()} replaces them with
+their equivalents, with a message. Other functions look up the equivalents
+but give results for the ids you supplied.
 }
 \examples{
 \dontrun{

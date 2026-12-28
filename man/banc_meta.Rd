@@ -4,10 +4,14 @@
 \alias{banc_meta}
 \title{Query cached BANC meta data}
 \usage{
-banc_meta(ids = NULL)
+banc_meta(ids = NULL, version = NULL)
 }
 \arguments{
 \item{ids}{Vector of neuron/root IDs to select, or \code{NULL} for all.}
+
+\item{version}{Optional materialisation version. When given, ids in the
+metadata are mapped to that version. The default of \code{NULL} leaves them as
+they are in the cache.}
 }
 \value{
 tibble/data.frame, possibly filtered by ids.
