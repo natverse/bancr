@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">bancr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.3.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,16 @@
       <small>Source: <a href="https://github.com/natverse/bancr/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.3.8" id="bancr-038-development">bancr 0.3.8 (development)<a class="anchor" aria-label="anchor" href="#bancr-038-development"></a></h2>
+<ul><li>
+<code><a href="../reference/banctable_query.html">banctable_update_rows()</a></code> and <code><a href="../reference/banctable_query.html">banctable_append_rows()</a></code> now delegate to seatabler’s <code>seatable_update_rows()</code> / <code>seatable_append_rows()</code>, which arrived in seatabler 0.2.0. Names, signatures and defaults are unchanged, including <code>append_allowed = FALSE</code> and <code>bigdata = FALSE</code>.</li>
+<li>Multiple-select columns are now detected from the table schema by seatabler rather than being comma-split by hand in bancr, so a value containing a comma is no longer silently broken into two options.</li>
+<li>New test covering the SeaTable Python path. bancr’s suite previously passed even when seatabler could not reach its Python dependencies, because nothing exercised that path.</li>
+<li>
+<code><a href="../reference/banctable_query.html">banctable_query()</a></code> now delegates to seatabler’s <code>seatable_query()</code>, which applies column types from the table schema as of seatabler 0.2.2. Reads are unchanged: same columns in the same order, same values, and <code>status</code> stays character. Five <code>number</code> count columns come back as <code>integer</code> rather than <code>numeric</code>, which has no effect on the values.</li>
+<li>bancr now requires seatabler (&gt;= 0.2.2) for that column coercion.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.7" id="bancr-037-development">bancr 0.3.7 (development)<a class="anchor" aria-label="anchor" href="#bancr-037-development"></a></h2>
 <ul><li>coconatfly queries now use one BANC version for ids, metadata and connectivity, by default the public release (888). Previously metadata was for version 888 but connectivity was for the newest version on the server, so many partner queries came back empty. You can still use root ids from other versions; they are matched to their equivalents, with a message.</li>
