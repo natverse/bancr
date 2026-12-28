@@ -72,6 +72,9 @@ banc_meta_create_cache <- NULL # Placeholder, assigned below
 #' `banc_meta()` never queries databases directly.
 #' If `ids` are given, filters the meta table by root_id.
 #'
+#' With the default `source = "gcs"` cache, ids are those of the public release
+#' (version 888).
+#'
 #' @param ids Vector of neuron/root IDs to select, or `NULL` for all.
 #' @return tibble/data.frame, possibly filtered by ids.
 #' @export
@@ -89,9 +92,12 @@ banc_meta <- local({
   .banc_meta_cache <- NULL
 
   .read_gcs <- function(overwrite = FALSE) {
-    banc_gcs_meta_feather("banc_888", overwrite = overwrite) %>%
+    # nb the root_id column includes edits made after the release version
+    root_col <- paste0("root_", banc_release_version)
+    banc_gcs_meta_feather(paste0("banc_", banc_release_version),
+                          overwrite = overwrite) %>%
       dplyr::transmute(
-        id = as.character(.data$root_id),
+        id = as.character(.data[[root_col]]),
         class = .data$super_class,
         type = .data$cell_type,
         side = .data$side,

@@ -2,6 +2,9 @@
 
 * New `banc_set_version()` and `banc_get_version()` (and the `bancr.version`
   option) set the default BANC version, the public release (888) unless changed.
+* `banc_meta()` now returns the version 888 root ids. It used the `root_id`
+  column of the release file, which has later edits, so about 10% of typed
+  neurons had ids that do not exist at version 888.
 * bancr now depends on [seatabler](https://github.com/flyconnectome/seatabler),
   the generic SeaTable client, and the BANC server configuration lives in one
   place: `banc_seatable_connection()`. The `banctable_*` names and signatures

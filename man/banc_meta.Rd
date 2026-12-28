@@ -19,6 +19,9 @@ Cache must be created first using \code{\link[=banc_meta_create_cache]{banc_meta
 \details{
 \code{banc_meta()} never queries databases directly.
 If \code{ids} are given, filters the meta table by root_id.
+
+With the default \code{source = "gcs"} cache, ids are those of the public release
+(version 888).
 }
 \examples{
 \dontrun{

@@ -69,7 +69,8 @@ Suggests:
     RSQLite,
     DBI,
     duckdb,
-    coconat
+    coconat,
+    withr
 Enhances:
     coconatfly
 Remotes: 

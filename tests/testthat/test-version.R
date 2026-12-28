@@ -1,5 +1,32 @@
 # offline tests of the version used for coconatfly queries
 
+# three neurons at the release version (888). The root_id column of the release
+# file has later edits: here neuron b has changed.
+fake_release <- function(...) {
+  dplyr::tibble(
+    root_id = c("720575940000000001", "720575940000000092", "720575940000000003"),
+    root_888 = c("720575940000000001", "720575940000000002", "720575940000000003"),
+    supervoxel_id = c("76000000000000001", "76000000000000002", ""),
+    l2_nodes = c(10, 20, 30),
+    super_class = "central_brain_intrinsic",
+    cell_type = c("typeA", "typeB", "typeC"),
+    side = c("left", "right", "left"),
+    cell_class = "k", cell_sub_class = "s")
+}
+a <- "720575940000000001"
+b <- "720575940000000002"
+c <- "720575940000000003"
+b_new <- "720575940000000092"
+
+local_fake_banc <- function(env = parent.frame()) {
+  cache <- environment(banc_meta)
+  old <- mget(".banc_meta_cache", envir = cache)
+  withr::defer(list2env(old, envir = cache), envir = env)
+  local_mocked_bindings(banc_gcs_meta_feather = fake_release,
+                        .package = "bancr", .env = env)
+  banc_meta_create_cache()
+}
+
 test_that("banc_set_version sets the version used by banc_get_version", {
   op <- options(bancr.version = NULL)
   on.exit(options(op))
@@ -29,4 +56,12 @@ test_that("latest is looked up on the server each time", {
   expect_identical(banc_get_version(), 953L)
   newest <- 954L
   expect_identical(banc_get_version(), 954L)
+})
+
+test_that("banc_meta has ids for the release version", {
+  local_fake_banc()
+  expect_identical(banc_meta()$id, c(a, b, c))
+  expect_identical(banc_meta(b)$type, "typeB")
+  expect_named(banc_meta(),
+               c("id", "class", "type", "side", "subclass", "subsubclass"))
 })
