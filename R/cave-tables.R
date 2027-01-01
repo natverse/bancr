@@ -267,6 +267,8 @@ banc_nuclei <- function(rootids = NULL,
   # columns, filter to valid rows, optionally add nm coords.
   finalise <- function(res) {
     if (nrow(res) == 0L) return(res)
+    # the type we get depends on the size of the ids
+    res$id <- nat.utils::id2int64(res$id)
     res$pt_position <- sapply(res$pt_position, paste, collapse = ", ")
     # CAVE returns `valid` as the character "t"/"f"; the GCS parquet
     # stores it as a logical. Normalise to logical so the same filter
@@ -312,11 +314,14 @@ banc_nuclei <- function(rootids = NULL,
         pt_root_id = with_banc(flywire_updateids(.data$pt_root_id,
                                                  svids = .data$pt_supervoxel_id)))
     } else {
+      nucleus_ids <- nat.utils::id2int64(nucleus_ids)
       nuclei <- banc_cave_query(table = tbl,
                                 filter_in_dict = list(id = nucleus_ids),
                                 ...)
+      if (nrow(nuclei) == 0) return(nuclei)
+      nuclei$id <- nat.utils::id2int64(nuclei$id)
       nuclei %>%
-        dplyr::right_join(data.frame(id = as.integer64(nucleus_ids)),
+        dplyr::right_join(data.frame(id = nucleus_ids),
                           by = "id") %>%
         dplyr::select(colnames(nuclei))
     }

@@ -1,6 +1,7 @@
 #' @importFrom stats na.omit
 #' @importFrom utils capture.output
 #' @importFrom nat pointsinside rootpoints
+#' @importFrom nat.utils check_package_available
 #' @importFrom httr add_headers content
 NULL
 
@@ -8,23 +9,6 @@ NULL
 # This is more explicit and safer than using utils::globalVariables()
 # Only suppress legitimate data objects that R CMD check can't detect:
 utils::globalVariables("banc_users")
-
-# hidden
-check_package_available <- function(pkg, repo=c("CRAN", "Bioconductor")) {
-  if(!requireNamespace(pkg, quietly = TRUE)) {
-    repo=match.arg(repo)
-    installmsg=switch(repo,
-                      CRAN=paste0("install.packages('",pkg,"')"),
-                      Bioconductor=paste0('if (!require("BiocManager", quietly = TRUE))',
-                                          '
-  install.packages("BiocManager")',
-                                          '
-BiocManager::install("',pkg,'")'))
-    stop("Please install suggested package: ", pkg, " by doing
-",
-         installmsg, call. = F)
-  }
-}
 
 # hidden
 euclidean_distances <- function(A, B) {

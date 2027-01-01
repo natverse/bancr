@@ -557,7 +557,7 @@ banc_nucelus_id_to_rootid <- function(nucleus_ids){
   nuclei <- banc_nuclei()
   nuclei$root_id <- as.character(nuclei$root_id)
   nuclei$nucleus_id <- as.character(nuclei$nucleus_id)
-  ids <- nuclei$root_id[match(nucleus_ids, nuclei$nucleus_id)]
+  ids <- nuclei$root_id[match(nat.utils::id2char(nucleus_ids), nuclei$nucleus_id)]
   ids[is.na(ids)] <- "0"
   ids
 }

@@ -27,6 +27,7 @@ Imports:
     fancr,
     nat (>= 1.10.4),
     nat.templatebrains,
+    nat.utils (>= 0.6.1.9000),
     malevnc,
     rlang,
     rgl,
@@ -42,7 +43,7 @@ Imports:
     nat.ggplot,
     seatabler (>= 0.2.2)
 Suggests:
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
     readobj,
     Rvcg,
     Morpho,
@@ -78,6 +79,7 @@ Remotes:
     natverse/fafbseg,
     natverse/nat.flybrains,
     natverse/nat.templatebrains,
+    natverse/nat.utils,
     catmaid=natverse/rcatmaid,
     natverse/malevnc,
     flyconnectome/fancr,
