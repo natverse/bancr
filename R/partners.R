@@ -211,6 +211,13 @@ banc_partners <- function(rootids,
 }
 
 
+# Give ids from a reference table the same type as our own synapse ids, so that
+# we can merge on them. The type depends on the size of the ids in each table.
+synapse_ids_like <- function(ids, syn_ids) {
+  syn_ids[match(nat.utils::id2char(ids), nat.utils::id2char(syn_ids))]
+}
+
+
 # Fetch per-synapse mean and median scores from the v3 reference tables and
 # merge onto `df` (which must have an `id` column from synapses_v3). CAVE
 # rejects joining both reference tables in one query
@@ -219,7 +226,7 @@ banc_partners <- function(rootids,
 # query is substantially slower than the mean-score query.
 .banc_attach_v3_scores <- function(df, fcc) {
   syn_ids <- unique(df$id)
-  syn_ids_py <- reticulate::r_to_py(as.list(as.character(syn_ids)))
+  syn_ids_py <- reticulate::r_to_py(as.list(nat.utils::id2char(syn_ids)))
   for (tbl in c("synapses_v3_mean_score", "synapses_v3_median_score")) {
     colnm <- sub("^synapses_v3_", "", tbl)
     out <- tryCatch({
@@ -230,7 +237,7 @@ banc_partners <- function(rootids,
       ref_df <- fafbseg:::pandas2df(ref)
       if (!nrow(ref_df) || !all(c("target_id", "value") %in% colnames(ref_df)))
         return(NULL)
-      data.frame(id = ref_df$target_id,
+      data.frame(id = synapse_ids_like(ref_df$target_id, syn_ids),
                  score = ref_df$value,
                  stringsAsFactors = FALSE)
     }, error = function(e) {
@@ -253,7 +260,7 @@ banc_partners <- function(rootids,
 # `value` its probability.
 .banc_attach_v2_nt <- function(df, fcc) {
   syn_ids <- unique(df$id)
-  syn_ids_py <- reticulate::r_to_py(as.list(as.character(syn_ids)))
+  syn_ids_py <- reticulate::r_to_py(as.list(nat.utils::id2char(syn_ids)))
   out <- tryCatch({
     ref <- reticulate::py_call(
       fcc$materialize$query_table,
@@ -262,7 +269,7 @@ banc_partners <- function(rootids,
     ref_df <- fafbseg:::pandas2df(ref)
     if (!nrow(ref_df) || !all(c("target_id", "tag", "value") %in% colnames(ref_df)))
       return(NULL)
-    data.frame(id = ref_df$target_id,
+    data.frame(id = synapse_ids_like(ref_df$target_id, syn_ids),
                neurotransmitter_predicted = ref_df$tag,
                neurotransmitter_probability = ref_df$value,
                stringsAsFactors = FALSE)
