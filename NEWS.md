@@ -16,6 +16,9 @@
   character. Five `number` count columns come back as `integer` rather than
   `numeric`, which has no effect on the values.
 * bancr now requires seatabler (>= 0.2.2) for that column coercion.
+* `banc_nuclei()` finds nuclei by id whether their ids arrive as integer, double
+  or `integer64`, and when one of the soma tables has no match. `nucleus_id` is
+  now always `integer64`. Round numbers such as `100000` also match.
 
 # bancr 0.3.7 (development)
 

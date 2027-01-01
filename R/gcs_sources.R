@@ -88,7 +88,8 @@ banc_gcs_filter <- function(df, rootids = NULL, nucleus_ids = NULL) {
     df <- df[as.character(df$pt_root_id) %in% as.character(rootids), , drop = FALSE]
   }
   if (!is.null(nucleus_ids) && length(nucleus_ids) > 0L) {
-    df <- df[as.character(df$id) %in% as.character(nucleus_ids), , drop = FALSE]
+    df <- df[nat.utils::id2char(df$id) %in% nat.utils::id2char(nucleus_ids), ,
+             drop = FALSE]
   }
   df
 }
