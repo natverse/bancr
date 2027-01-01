@@ -11,7 +11,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/natverse/bancr/blob/v0.3.8/inst/CITATION)
+[`inst/CITATION`](https://github.com/natverse/bancr/blob/main/inst/CITATION)
 
 Bates AS, Phelps JS, Kim M, Yang HSJ, Matsliah A, Ajabi Z, Perlman E, et
 al. (2026). Distributed control circuits across a brain-and-cord
@@ -44,13 +44,13 @@ doi:10.7554/eLife.53350.
     }
 
 Bates A, Jefferis G (2027). bancr: R Client Access to the Brain And
-Nerve Cord (BANC) Dataset. R package version 0.3.8,
+Nerve Cord (BANC) Dataset. R package version 0.3.8.9000,
 https://github.com/natverse/bancr.
 
     @Manual{,
       title = {bancr: R Client Access to the Brain And Nerve Cord (BANC) Dataset},
       author = {Alexander Shakeel Bates and Gregory S. X. E. Jefferis},
       year = {2027},
-      note = {R package version 0.3.8},
+      note = {R package version 0.3.8.9000},
       url = {https://github.com/natverse/bancr},
     }

@@ -1,6 +1,8 @@
 # Changelog
 
-## bancr 0.3.8 (development)
+## bancr (development version)
+
+## bancr 0.3.8
 
 - [`banctable_update_rows()`](https://natverse.github.io/bancr/reference/banctable_query.md)
   and
@@ -30,7 +32,7 @@
 - `banc_partners(details = TRUE)` sends and matches every synapse id
   exactly, whatever its type.
 
-## bancr 0.3.7 (development)
+## bancr 0.3.7
 
 - coconatfly queries now use one BANC version for ids, metadata and
   connectivity, by default the public release (888). Previously metadata
@@ -76,7 +78,7 @@
 - bancr now requires seatabler (\>= 0.2.0). Earlier seatabler releases
   lack the generics the `banctable_*` wrappers call.
 
-## bancr 0.3.6 (development)
+## bancr 0.3.6
 
 - [`banc_read_neuron_meshes()`](https://natverse.github.io/bancr/reference/banc_read_neuron_meshes.md)
   now defaults to `format = "obj"` and emits an explicit error if the
