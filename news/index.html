@@ -45,6 +45,10 @@
 <li>
 <code><a href="../reference/banctable_query.html">banctable_query()</a></code> now delegates to seatabler’s <code>seatable_query()</code>, which applies column types from the table schema as of seatabler 0.2.2. Reads are unchanged: same columns in the same order, same values, and <code>status</code> stays character. Five <code>number</code> count columns come back as <code>integer</code> rather than <code>numeric</code>, which has no effect on the values.</li>
 <li>bancr now requires seatabler (&gt;= 0.2.2) for that column coercion.</li>
+<li>
+<code><a href="../reference/banc_cave_tables.html">banc_nuclei()</a></code> finds nuclei by id whether their ids arrive as integer, double or <code>integer64</code>, and when one of the soma tables has no match. <code>nucleus_id</code> is now always <code>integer64</code>. Round numbers such as <code>100000</code> also match.</li>
+<li>
+<code>banc_partners(details = TRUE)</code> sends and matches every synapse id exactly, whatever its type.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.3.7" id="bancr-037-development">bancr 0.3.7 (development)<a class="anchor" aria-label="anchor" href="#bancr-037-development"></a></h2>

@@ -43,14 +43,14 @@ doi:10.7554/eLife.53350.
       url = {https://elifesciences.org/articles/53350},
     }
 
-Bates A, Jefferis G (2026). bancr: R Client Access to the Brain And
+Bates A, Jefferis G (2027). bancr: R Client Access to the Brain And
 Nerve Cord (BANC) Dataset. R package version 0.3.8,
 https://github.com/natverse/bancr.
 
     @Manual{,
       title = {bancr: R Client Access to the Brain And Nerve Cord (BANC) Dataset},
       author = {Alexander Shakeel Bates and Gregory S. X. E. Jefferis},
-      year = {2026},
+      year = {2027},
       note = {R package version 0.3.8},
       url = {https://github.com/natverse/bancr},
     }
